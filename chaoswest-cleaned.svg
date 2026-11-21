@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Generator: Gravit.io -->
+
+<svg
+   style="isolation:isolate"
+   viewBox="0 0 280 300"
+   width="280"
+   height="300"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="chaoswest-cleaned.svg"
+   inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="1.9283333"
+     inkscape:cx="349.78392"
+     inkscape:cy="189.54192"
+     inkscape:window-width="2560"
+     inkscape:window-height="1366"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="name" />
+  <defs
+     id="defs1" />
+  <path
+     id="border"
+     d="m 140,12 -60,33.99999 -60,35 v 69 70 L 80,254 l 60,35 60,-35 60,-34.00001 v -70 -69 l -60,-35 z"
+     style="fill:none;stroke:#000000;stroke-opacity:1;stroke-width:1;stroke-dasharray:none" />
+  <g
+     transform="matrix(1.0000102,0,0,1.0000102,-248.07304,-119.31816)"
+     style="isolation:isolate"
+     id="name">
+    <path
+       d="m 320.05,312.82 a 5,5 0 0 0 -5,5 v 13 a 5,5 0 0 0 5,5 h 18 v -5 h -18 v -13 h 18 v -5 z"
+       id="char01_c" />
+    <path
+       d="m 345.05,312.82 v 23 h 5 v -9 h 14 v 9 h 5 v -23 h -5 v 9 h -14 v -9 z"
+       style="isolation:isolate"
+       id="char02_h" />
+    <path
+       d="m 381.05,312.82 a 5,5 0 0 0 -5,5 v 18 h 5 v -7 h 13 v 7 h 5 v -18 a 5,5 0 0 0 -5,-5 z m 0,5 h 13 v 6 h -13 z"
+       id="char03_a" />
+    <path
+       d="m 412.05,312.82 a 5,5 0 0 0 -5,5 v 13 a 5,5 0 0 0 5,5 h 13 a 5,5 0 0 0 5,-5 v -13 a 5,5 0 0 0 -5,-5 z m 0,5 h 13 v 13 h -13 z"
+       id="char04_o" />
+    <path
+       d="m 442.05,312.82 a 5,5 0 0 0 -5,5 v 4 a 5,5 0 0 0 5,5 h 13 v 4 h -13 v -1 h -5 v 1 a 5,5 0 0 0 5,5 h 13 a 5,5 0 0 0 5,-5 v -4 a 5,5 0 0 0 -5,-5 h -13 v -4 h 13 v 2 h 5 v -2 a 5,5 0 0 0 -5,-5 z"
+       id="char05_s" />
+    <path
+       d="m 327.05,344.82 8,23 h 4 l 5.5,-15.541 5.5,15.541 h 4 l 8,-23 h -5 l -5,14 -5,-14 h -5 l -5,14 -5,-14 z"
+       id="char06_w" />
+    <path
+       d="m 369.05,344.82 v 23 h 21 v -5 h -16 v -4 h 13 v -5 h -13 v -4 h 16 v -5 z"
+       style="isolation:isolate"
+       id="char07_e" />
+    <path
+       d="m 402.05,344.82 a 5,5 0 0 0 -5,5 v 4 a 5,5 0 0 0 5,5 h 13 v 4 h -13 v -1 h -5 v 1 a 5,5 0 0 0 5,5 h 13 a 5,5 0 0 0 5,-5 v -4 a 5,5 0 0 0 -5,-5 h -13 v -4 h 13 v 2 h 5 v -2 a 5,5 0 0 0 -5,-5 z"
+       style="isolation:isolate"
+       id="char08_s" />
+    <path
+       d="m 427.05,344.82 v 5 h 9 v 18 h 5 v -18 h 9 v -5 z"
+       style="isolation:isolate"
+       id="char09_t" />
+  </g>
+  <path
+     d="M 99.99902,58 79.99904,69.000079 v 58.000661 l 4.99988,3.00003 20.00021,-12.00005 -4.99988,-3.00003 z m 80.00173,0 v 57 l -34.99916,21.00018 20.0002,11.00008 34.99917,-20.00021 V 68.999395 Z M 60.00021,81.000133 40,92.000212 v 58.000658 l 60.00198,34.99917 34.99917,-20.00021 -20.00021,-12.00006 -14.99998,9.00013 -39.99904,-23.00013 z m 159.99958,0 v 58.000657 l -4.99987,2.00002 20.0002,12.00006 L 240,150.00083 V 92.000177 Z m -80.0015,23.000137 -65.00186,37.00048 20.00021,12.00004 44.99892,-26.00005 4.99988,3.00004 20.0002,-12.00006 z m -4.99988,32.00025 -20.0002,11.00008 65.00186,38.00114 25.00009,-14.99999 -20.00021,-11.00007 -4.99988,3.00003 z m 60.00199,0 -20.00021,11.00008 44.99893,26.00006 v 45.99959 l 20.0002,-11.00009 v -45.99958 z m -149.99983,23.00013 -4.99988,3.00004 v 45.99958 l 20.0002,11.00008 v -45.99959 l 4.99988,-3.00003 z"
+     id="braid"
+     style="isolation:isolate;stroke-width:0.341522"
+     sodipodi:nodetypes="cccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" />
+</svg>
