@@ -3,7 +3,7 @@ part = "assembly"; // [assembly, print, body, lid]
 /* [Acrylic plate] */
 plate_t     = 3.0;    // plate thickness
 plate_w     = 203;    // plate width (slot length = plate_w + tolerance)
-slot_tol    = 0.4;    // total clearance across the plate thickness
+slot_tol    = 0.1;    // total clearance across the plate thickness
 slot_depth  = 11;     // how deep the plate sits in the stand
 led_gap     = 1.0;    // gap between LED top and plate edge
 
@@ -25,7 +25,6 @@ usb_l       = 7.3;    // USB-C receptacle length (from the PCB's USB edge inward
 esp_raise   = 1.5;    // PCB lifted above the lid so the USB plug clears the table
 esp_tape    = 0.2;    // double-sided tape under the PCB (support pad is lowered by this)
 esp_press   = 0.1;    // the hold-down block reaches this far into the receptacle (preload)
-esp_post_free = 3;
 usb_fill    = 2.0;    // tongue on the lid filling the bottom of the USB notch in the back wall
 esp_post_free = 3;    // free gap above the PCB under the wall joining the two hold-down cones
 
@@ -40,6 +39,9 @@ top_chamfer = 1.5;
 wall        = 2.0;
 lid_t       = 2.0;
 fit         = 0.15;   // clearance between tray wall and body wall (slide fit)
+foot_d      = 8;      // rubber foot diameter
+foot_tol    = 0.5;    // extra diameter of the foot recesses in the lid
+foot_depth  = 0.8;    // depth of the foot recesses
 guide_wall  = 1.6;    // walls around the slot
 
 snap        = true;
@@ -234,9 +236,9 @@ module lid() {
         }
         // small rubber-foot recesses (ends + front/back of the bulge)
         for (sx = [-1, 1], sy = [-1, 1])
-            translate([sx * (body_l/2 - 10), sy * (body_d/2 - 10), -eps]) cylinder(d = 10.5, h = 0.8);
+            translate([sx * (body_l/2 - 10), sy * (body_d/2 - 10), -eps]) cylinder(d = foot_d + foot_tol, h = foot_depth);
         if (bulge_d > body_d + 10)
-            for (sy = [-1, 1]) translate([0, sy * (bulge_d/2 - 9), -eps]) cylinder(d = 10.5, h = 0.8);
+            for (sy = [-1, 1]) translate([0, sy * (bulge_d/2 - 9), -eps]) cylinder(d = foot_d + foot_tol, h = foot_depth);
     }
 }
 
