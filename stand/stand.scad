@@ -174,7 +174,7 @@ module body_main() {
             esp_frame() {
                 hz = esp_z + esp_stack - esp_press;
                 translate([-usb_l + 0.5, -(usb_w - 1)/2, hz])
-                    cube([usb_l - 0.5 + (esp_outer - esp_y1) - wall/2, usb_w - 1, H - hz - eps]);
+                    cube([usb_l - 0.5 + (esp_outer - esp_y1) - wall/2, usb_w - 1, H - wall - hz + eps]);  // stops at the ceiling, below the top chamfer
             }
         }
         if (snap) snap_grooves();
