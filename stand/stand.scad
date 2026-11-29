@@ -4,7 +4,7 @@ part = "print"; // [assembly, print, body, lid]
 plate_t     = 3.0;    // plate thickness
 plate_w     = 200;    // plate width (slot length = plate_w + tolerance)
 slot_tol    = 0.1;    // total clearance across the plate thickness
-slot_depth  = 14;     // how deep the plate sits in the stand (LED ridge height follows; max ~17.7)
+slot_depth  = 17;     // how deep the plate sits in the stand (LED ridge height follows; max ~17.7)
 led_gap     = 1.0;    // gap between LED top and plate edge
 rib_count   = 5;      // crush ribs per slot side (0 = none)
 rib_h       = 0.2;    // how far each rib reaches into the slot (interference = 2*rib_h - slot_tol)
@@ -41,7 +41,7 @@ corner_r    = 5;
 top_chamfer = 1.5;
 wall        = 2.0;
 lid_t       = 2.0;
-fit         = 0.15;   // clearance between tray wall and body wall (slide fit)
+fit         = 0.15;   // clearance between lid rim and body wall (slide fit)
 foot_d      = 8;      // rubber foot diameter
 foot_tol    = 0.5;    // extra diameter of the foot recesses in the lid
 foot_depth  = 0.8;    // depth of the foot recesses
@@ -50,17 +50,14 @@ guide_wall  = 1.6;    // walls around the slot
 snap        = true;
 snap_x      = 80;     // snaps at x = +-snap_x on the front and back walls (straight there)
 snap_len    = 14;     // bump length along the wall
-snap_h      = 0.5;    // bump height out of the tray wall (interference = snap_h - fit)
+snap_h      = 0.5;    // bump height out of the lid rim (interference = snap_h - fit)
+rim_t       = 1.2;    // thickness of the lid's rim wall carrying the snap bumps
 snap_z      = 4.0;    // bump centre above the lid plate
 snap_catch  = 0.6;    // lower ramp height (steep: holds, opens with a firm pull)
 snap_flat   = 0.8;
 snap_lead   = 1.6;    // upper ramp height (lead-in when pressing the body on)
 snap_clear  = 0.15;   // extra groove depth / play
 
-/* [Ballast tray] */
-tray_wall   = 1.2;    // walls of the ballast chambers in the bottom part
-tray_gap    = 0.3;    // gap between tray walls and the body ceiling (keeps steel shot in)
-wire_gap    = 3.5;    // wire channel between LED ridge and ballast chamber
 
 $fn = 48;
 eps = 0.01;
@@ -204,7 +201,7 @@ module body_main() {
 snap_tot = snap_catch + snap_flat + snap_lead;
 snap_z0  = lid_t + snap_z - snap_tot/2;      // bump bottom
 
-// strip of the tray wall's outer face at one snap, standing out by p
+// strip of the lid rim's outer face at one snap, standing out by p
 module snap_sliver(sx, sy, p, grow = 0) {
     intersection() {
         translate([sx * snap_x - snap_len/2 - grow, sy > 0 ? 0 : -max_d]) square([snap_len + 2*grow, max_d]);
@@ -212,7 +209,18 @@ module snap_sliver(sx, sy, p, grow = 0) {
     }
 }
 
-module snap_bumps() {   // on the lid's tray wall
+// low rim wall on the lid along the body's inner wall: locates the lid and carries the snap bumps;
+// open at the ESP's USB end (receptacle and hold-down block sit right at the back wall there)
+module lid_rim() {
+    rim_h = snap_z0 + snap_tot + 1 - lid_t;
+    translate([0, 0, lid_t - eps]) linear_extrude(rim_h + eps) difference() {
+        outline(wall + fit);
+        outline(wall + fit + rim_t);
+        esp_frame() translate([-usb_l - 2, -esp_w/2 - 1.3]) square([usb_l + 2 + max_d, esp_w + 2.6]);
+    }
+}
+
+module snap_bumps() {   // on the lid rim
     for (sx = [-1, 1], sy = [-1, 1]) hull() {
         translate([0, 0, snap_z0]) linear_extrude(eps) snap_sliver(sx, sy, 0.01);
         translate([0, 0, snap_z0 + snap_catch]) linear_extrude(snap_flat) snap_sliver(sx, sy, snap_h);
@@ -234,11 +242,7 @@ module lid() {
     difference() {
         union() {
             linear_extrude(lid_t) outline();
-            // ballast tray: outer wall
-            translate([0, 0, lid_t - eps]) linear_extrude(tray_h + eps) difference() {
-                ballast_area();
-                offset(r = -tray_wall) ballast_area();
-            }
+            lid_rim();
             if (snap) snap_bumps();
             // LED ridge with side rails that centre the strip
             translate([-ridge_l/2, -ridge_w/2 - 1.2, lid_t - eps]) difference() {
@@ -266,19 +270,6 @@ module lid() {
         if (bulge_d > body_d + 10)
             for (sy = [-1, 1]) translate([0, sy * (bulge_d/2 - 9), -eps]) cylinder(d = foot_d + foot_tol, h = foot_depth);
     }
-}
-
-// ---------------- ballast chambers ----------------
-tray_h = H - wall - tray_gap - lid_t;     // tray wall height above the floor
-
-module elec_zone() {
-    band = max(ridge_w/2 + 1.2 + wire_gap, slot_w/2 + guide_wall + 1);
-    translate([-body_l, -band]) square([2*body_l, 2*band]);
-    esp_frame() translate([-esp_l - 3, -esp_w/2 - 3]) square([esp_l + 3 + max_d, esp_w + 6]);
-}
-
-module ballast_area() {
-    difference() { outline(wall + fit); elec_zone(); }
 }
 
 // ---------------- output ----------------
