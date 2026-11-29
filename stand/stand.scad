@@ -50,8 +50,9 @@ guide_wall  = 1.6;    // walls around the slot
 snap        = true;
 snap_x      = 80;     // snaps at x = +-snap_x on the front and back walls (straight there)
 snap_len    = 14;     // bump length along the wall
-snap_h      = 0.5;    // bump height out of the lid rim (interference = snap_h - fit)
+snap_h      = 0.8;    // bump height out of the lid rim (interference = snap_h - fit)
 rim_t       = 1.2;    // thickness of the lid's rim wall carrying the snap bumps
+rim_extra   = 2.5;    // rim height above the top of the snap bumps
 snap_z      = 4.0;    // bump centre above the lid plate
 snap_catch  = 0.6;    // lower ramp height (steep: holds, opens with a firm pull)
 snap_flat   = 0.8;
@@ -212,7 +213,7 @@ module snap_sliver(sx, sy, p, grow = 0) {
 // low rim wall on the lid along the body's inner wall: locates the lid and carries the snap bumps;
 // open at the ESP's USB end (receptacle and hold-down block sit right at the back wall there)
 module lid_rim() {
-    rim_h = snap_z0 + snap_tot + 1 - lid_t;
+    rim_h = snap_z0 + snap_tot + rim_extra - lid_t;
     translate([0, 0, lid_t - eps]) linear_extrude(rim_h + eps) difference() {
         outline(wall + fit);
         outline(wall + fit + rim_t);
