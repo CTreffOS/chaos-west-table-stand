@@ -1,11 +1,14 @@
-part = "assembly"; // [assembly, print, body, lid]
+part = "print"; // [assembly, print, body, lid]
 
 /* [Acrylic plate] */
 plate_t     = 3.0;    // plate thickness
-plate_w     = 203;    // plate width (slot length = plate_w + tolerance)
+plate_w     = 200;    // plate width (slot length = plate_w + tolerance)
 slot_tol    = 0.1;    // total clearance across the plate thickness
-slot_depth  = 11;     // how deep the plate sits in the stand
+slot_depth  = 14;     // how deep the plate sits in the stand (LED ridge height follows; max ~17.7)
 led_gap     = 1.0;    // gap between LED top and plate edge
+rib_count   = 5;      // crush ribs per slot side (0 = none)
+rib_h       = 0.2;    // how far each rib reaches into the slot (interference = 2*rib_h - slot_tol)
+rib_w       = 1.0;    // rib base width along the slot
 
 /* [LED strip] */
 led_pitch   = 100/6;  // 60 LEDs/m -> 16.67 mm (144/m: 100/14.4, 30/m: 100/3)
@@ -29,7 +32,7 @@ usb_fill    = 2.0;    // tongue on the lid filling the bottom of the USB notch i
 esp_post_free = 3;    // free gap above the PCB under the wall joining the two hold-down cones
 
 /* [Housing] */
-body_l      = 223;
+body_l      = 220;
 body_d      = 40;     // front-to-back depth at the ends
 bulge_d     = 70;     // front-to-back depth in the middle (anti-tip bulge; = body_d for a plain box)
 bulge_l     = 110;    // length of the bulge (ellipse) along the stand
@@ -118,6 +121,29 @@ module shell_solid(h, ch = 0) {   // footprint extruded, with chamfered top edge
 
 // ---------------- body ----------------
 module body() {
+    union() { body_main(); slot_ribs(); }
+}
+
+// vertical triangular crush ribs on both slot walls; tapered off at the top for an easy start
+module slot_ribs() {
+    if (rib_count > 0) {
+        span = 2*stop_x - 20;
+        for (i = [0 : rib_count - 1], s = [-1, 1]) {
+            x = rib_count == 1 ? 0 : -span/2 + i * span / (rib_count - 1);
+            translate([x, s * slot_w/2, 0]) mirror([0, s > 0 ? 1 : 0, 0]) hull() {
+                translate([0, 0, plate_bot])
+                    linear_extrude(H - 1.0 - 2 - plate_bot) rib_profile(rib_h);
+                translate([0, 0, H - 1.0 - eps]) linear_extrude(eps) rib_profile(0.01);
+            }
+        }
+    }
+}
+
+module rib_profile(p) {   // wall face at y = 0, rib points to +y (into the slot)
+    polygon([[-rib_w/2, -0.3], [rib_w/2, -0.3], [rib_w/2, 0], [0, p], [-rib_w/2, 0]]);
+}
+
+module body_main() {
     difference() {
         union() {
             // shell
