@@ -52,7 +52,7 @@ snap_x      = 80;     // snaps at x = +-snap_x on the front and back walls (stra
 snap_len    = 14;     // bump length along the wall
 snap_h      = 0.8;    // bump height out of the lid rim (interference = snap_h - fit)
 rim_t       = 1.2;    // thickness of the lid's rim wall carrying the snap bumps
-rim_extra   = 2.5;    // rim height above the top of the snap bumps
+rim_extra   = 6.5;    // rim height above the top of the snap bumps
 snap_z      = 4.0;    // bump centre above the lid plate
 snap_catch  = 0.6;    // lower ramp height (steep: holds, opens with a firm pull)
 snap_flat   = 0.8;
