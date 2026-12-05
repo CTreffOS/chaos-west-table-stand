@@ -17,6 +17,10 @@ strip_w     = 10;     // strip width (SK6812 RGBW: 10 or 12 mm)
 strip_h     = 2.2;    // strip PCB + LED + adhesive tape
 strip_extra = 0;      // extra strip length beyond led_count*led_pitch
 stop_len    = 5;      // length of the plate end-stops at both slot ends
+led_w       = 5.0;    // LED package width across the strip (5050)
+strip_pcb_h = 0.5;    // strip PCB + adhesive tape: height of the bare PCB surface above the ridge
+strip_press = 0.1;    // the press-down strips reach this far into the strip PCB (preload)
+press_clear = 0.4;    // gap between the press-down strips and the LED packages / the side rails
 
 /* [ESP32-C3 Super Mini] */
 esp_l       = 22.6;   // PCB length (USB end to antenna end)
@@ -27,6 +31,7 @@ usb_w       = 8.94;   // USB-C receptacle width
 usb_l       = 7.3;    // USB-C receptacle length (from the PCB's USB edge inwards)
 esp_raise   = 1.5;    // PCB lifted above the lid so the USB plug clears the table
 esp_tape    = 0.2;    // double-sided tape under the PCB (support pad is lowered by this)
+esp_solder_w = 3.0;   // solder-joint grooves along both long PCB edges (pin rows), from the edge inwards
 esp_press   = 0.1;    // the hold-down block reaches this far into the receptacle (preload)
 usb_fill    = 2.0;    // tongue on the lid filling the bottom of the USB notch in the back wall
 esp_post_free = 3;    // free gap above the PCB under the wall joining the two hold-down cones
@@ -41,7 +46,7 @@ corner_r    = 5;
 top_chamfer = 1.5;
 wall        = 2.0;
 lid_t       = 2.0;
-fit         = 0.15;   // clearance between lid rim and body wall (slide fit)
+fit         = 0.05;   // clearance between lid rim and body wall (slide fit)
 foot_d      = 8;      // rubber foot diameter
 foot_tol    = 0.5;    // extra diameter of the foot recesses in the lid
 foot_depth  = 0.8;    // depth of the foot recesses
@@ -50,7 +55,7 @@ guide_wall  = 1.6;    // walls around the slot
 snap        = true;
 snap_x      = 80;     // snaps at x = +-snap_x on the front and back walls (straight there)
 snap_len    = 14;     // bump length along the wall
-snap_h      = 0.8;    // bump height out of the lid rim (interference = snap_h - fit)
+snap_h      = 0.7;    // bump height out of the lid rim (interference = snap_h - fit)
 rim_t       = 1.2;    // thickness of the lid's rim wall carrying the snap bumps
 rim_extra   = 6.5;    // rim height above the top of the snap bumps
 snap_z      = 4.0;    // bump centre above the lid plate
@@ -58,6 +63,7 @@ snap_catch  = 0.6;    // lower ramp height (steep: holds, opens with a firm pull
 snap_flat   = 0.8;
 snap_lead   = 1.6;    // upper ramp height (lead-in when pressing the body on)
 snap_clear  = 0.15;   // extra groove depth / play
+groove_d    = 0.7;    // groove depth into the body wall, fixed (deeper shines through the wall)
 
 
 $fn = 48;
@@ -93,6 +99,8 @@ if (snap) assert(snap_z0 > lid_t + 0.3 && snap_z0 + snap_tot + 0.2 < H - wall, "
 assert(slot_l < inner_l,"plate wider than the stand interior: increase body_l");
 assert(led_end_x + 0.5 < stop_x, "outermost LEDs sit under the plate end-stops: reduce led_pitch or stop_len");
 assert(ridge_l < inner_l - 2, "LED ridge longer than the stand interior: increase body_l");
+assert(led_w/2 + press_clear < (slot_w + 2*guide_wall)/2, "press-down strips don't reach the slot guide walls");
+assert(ridge_w/2 - led_w/2 - 2*press_clear >= 1, "press-down strips too thin: strip too narrow for led_w");
 assert(ridge_top > lid_t + 1, "slot_depth too large for body_h");
 assert(esp_y0 - 1.3 > ridge_w/2 + 1.2 + 0.4, "ESP collides with LED ridge: increase bulge_d");
 
@@ -157,6 +165,19 @@ module body_main() {
             for (s = [-1, 1])
                 translate([s > 0 ? stop_x : -slot_l/2 - eps, -slot_w/2 - eps, stop_z])
                     cube([stop_len + eps, slot_w + 2*eps, plate_bot - stop_z]);
+            // two strips pressing the LED strip's PCB down on both sides of the LEDs
+            // (the adhesive tape doesn't hold forever); they merge into the slot guide walls
+            pz = ridge_top + strip_pcb_h - strip_press;
+            pw = ridge_w/2 - led_w/2 - 2*press_clear;   // full width of each press-down strip
+            for (s = [-1, 1]) {
+                y0 = s > 0 ? led_w/2 + press_clear : -ridge_w/2 + press_clear;
+                // inner half (LED side) ends level with the slot guide walls
+                translate([-stop_x, y0, gz])
+                    cube([2*stop_x, pw, H - gz - eps]);
+                // outer half reaches down onto the strip PCB
+                translate([-stop_x, s > 0 ? y0 + pw/2 : y0, pz])
+                    cube([2*stop_x, pw/2, gz - pz + eps]);
+            }
             // conical posts holding the ESP down at its antenna end: thin tip on
             esp_frame() {
                 pz = esp_z + esp_pcb_t + 0.1;
@@ -234,7 +255,7 @@ module snap_grooves() {   // in the body's inner wall face
         translate([0, 0, snap_z0 - 0.2]) linear_extrude(snap_tot + 0.4)
             intersection() {
                 translate([sx * snap_x - snap_len/2 - 0.5, sy > 0 ? 0 : -max_d]) square([snap_len + 1, max_d]);
-                difference() { outline(wall - (snap_h - fit) - snap_clear); outline(wall + 0.5); }
+                difference() { outline(wall - groove_d); outline(wall + 0.5); }
             }
 }
 
@@ -257,12 +278,18 @@ module lid() {
             }
             // ESP cradle rim (open at the USB end)
             translate([0, 0, lid_t - eps]) {
-                linear_extrude(esp_raise + 1.0) difference() {
+                linear_extrude(esp_raise + 2.0) difference() {
                     esp_frame() translate([-esp_l - 1.3, -esp_w/2 - 1.3]) square([esp_l + 1.3, esp_w + 2.6]);
                     esp_frame() translate([-esp_l - 0.3, -esp_w/2 - 0.3]) square([esp_l + 2, esp_w + 0.6]);
                 }
                 // support pad under the PCB
-                esp_frame() translate([-esp_l, -esp_w/2, 0]) cube([esp_l, esp_w, esp_raise - esp_tape + eps]);
+                // with grooves along both long edges for the pin rows' solder joints
+                esp_frame() difference() {
+                    translate([-esp_l, -esp_w/2, 0]) cube([esp_l, esp_w, esp_raise - esp_tape + eps]);
+                    for (s = [-1, 1])
+                        translate([-esp_l - 1, s > 0 ? esp_w/2 - esp_solder_w : -esp_w/2 - 1, -eps])
+                            cube([esp_l + 2, esp_solder_w + 1, esp_raise + 1]);
+                }
             }
         }
         // small rubber-foot recesses (ends + front/back of the bulge)
