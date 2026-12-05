@@ -53,17 +53,17 @@ foot_depth  = 0.8;    // depth of the foot recesses
 guide_wall  = 1.6;    // walls around the slot
 
 snap        = true;
-snap_x      = 80;     // snaps at x = +-snap_x on the front and back walls (straight there)
+snap_x      = [30, 80]; // snaps at x = +-each value on the front and back walls
 snap_len    = 14;     // bump length along the wall
-snap_h      = 0.7;    // bump height out of the lid rim (interference = snap_h - fit)
-rim_t       = 1.2;    // thickness of the lid's rim wall carrying the snap bumps
-rim_extra   = 6.5;    // rim height above the top of the snap bumps
+snap_h      = 0.7;    // bump height out of the body's inner wall face (interference = snap_h - fit)
+rim_t       = 1.2;    // thickness of the lid's rim wall carrying the snap grooves
+rim_extra   = 6.5;    // rim height above the top of the snaps
 snap_z      = 4.0;    // bump centre above the lid plate
-snap_catch  = 0.6;    // lower ramp height (steep: holds, opens with a firm pull)
+snap_catch  = 0.6;    // upper ramp height of the body's bump (steep: holds, opens with a firm pull)
 snap_flat   = 0.8;
-snap_lead   = 1.6;    // upper ramp height (lead-in when pressing the body on)
+snap_lead   = 1.6;    // lower ramp height of the body's bump (lead-in when pressing the body on)
 snap_clear  = 0.15;   // extra groove depth / play
-groove_d    = 0.7;    // groove depth into the body wall, fixed (deeper shines through the wall)
+groove_d    = 0.7;    // groove depth into the lid rim's outer face
 
 
 $fn = 48;
@@ -101,6 +101,8 @@ assert(led_end_x + 0.5 < stop_x, "outermost LEDs sit under the plate end-stops: 
 assert(ridge_l < inner_l - 2, "LED ridge longer than the stand interior: increase body_l");
 assert(led_w/2 + press_clear < (slot_w + 2*guide_wall)/2, "press-down strips don't reach the slot guide walls");
 assert(ridge_w/2 - led_w/2 - 2*press_clear >= 1, "press-down strips too thin: strip too narrow for led_w");
+assert(groove_d <= rim_t - 0.4, "snap grooves too deep for the lid rim: reduce groove_d or increase rim_t");
+assert(snap_h - fit < groove_d, "snap bumps deeper than the grooves: reduce snap_h");
 assert(ridge_top > lid_t + 1, "slot_depth too large for body_h");
 assert(esp_y0 - 1.3 > ridge_w/2 + 1.2 + 0.4, "ESP collides with LED ridge: increase bulge_d");
 
@@ -157,6 +159,7 @@ module body_main() {
                 translate([0, 0, lid_t]) shell_solid(body_h, top_chamfer);
                 translate([0, 0, lid_t - eps]) linear_extrude(body_h - wall + eps) outline(wall);
             }
+            if (snap) snap_bumps();
             // slot guide walls, hanging from the top down to just above the LEDs
             gz = led_top + 0.4;
             translate([-(slot_l + 2*guide_wall)/2, -(slot_w + 2*guide_wall)/2, gz])
@@ -196,7 +199,6 @@ module body_main() {
                     cube([usb_l - 0.5 + (esp_outer - esp_y1) - wall/2, usb_w - 1, H - wall - hz + eps]);  // stops at the ceiling, below the top chamfer
             }
         }
-        if (snap) snap_grooves();
         // the slot itself
         translate([-slot_l/2, -slot_w/2, plate_bot]) cube([slot_l, slot_w, H]);
         // light window below the plate (between end-stops)
@@ -223,15 +225,15 @@ module body_main() {
 snap_tot = snap_catch + snap_flat + snap_lead;
 snap_z0  = lid_t + snap_z - snap_tot/2;      // bump bottom
 
-// strip of the lid rim's outer face at one snap, standing out by p
-module snap_sliver(sx, sy, p, grow = 0) {
+// strip of the body's inner wall face at one snap, standing out (inwards) by p
+module snap_sliver(sx, sy, p) {   // sx: snap centre x, sy: side (+-1)
     intersection() {
-        translate([sx * snap_x - snap_len/2 - grow, sy > 0 ? 0 : -max_d]) square([snap_len + 2*grow, max_d]);
-        difference() { outline(wall + fit - p); outline(wall + fit + 0.3); }
+        translate([sx - snap_len/2, sy > 0 ? 0 : -max_d]) square([snap_len, max_d]);
+        difference() { outline(wall - 0.3); outline(wall + p); }
     }
 }
 
-// low rim wall on the lid along the body's inner wall: locates the lid and carries the snap bumps;
+// low rim wall on the lid along the body's inner wall: locates the lid and carries the snap grooves;
 // open at the ESP's USB end (receptacle and hold-down block sit right at the back wall there)
 module lid_rim() {
     rim_h = snap_z0 + snap_tot + rim_extra - lid_t;
@@ -242,20 +244,20 @@ module lid_rim() {
     }
 }
 
-module snap_bumps() {   // on the lid rim
-    for (sx = [-1, 1], sy = [-1, 1]) hull() {
+module snap_bumps() {   // on the body's inner wall face; lead-in ramp at the bottom, catch at the top
+    for (x = snap_x, m = [-1, 1], sy = [-1, 1]) let(sx = m * x) hull() {
         translate([0, 0, snap_z0]) linear_extrude(eps) snap_sliver(sx, sy, 0.01);
-        translate([0, 0, snap_z0 + snap_catch]) linear_extrude(snap_flat) snap_sliver(sx, sy, snap_h);
+        translate([0, 0, snap_z0 + snap_lead]) linear_extrude(snap_flat) snap_sliver(sx, sy, snap_h);
         translate([0, 0, snap_z0 + snap_tot - eps]) linear_extrude(eps) snap_sliver(sx, sy, 0.01);
     }
 }
 
-module snap_grooves() {   // in the body's inner wall face
-    for (sx = [-1, 1], sy = [-1, 1])
+module snap_grooves() {   // in the lid rim's outer face
+    for (x = snap_x, m = [-1, 1], sy = [-1, 1]) let(sx = m * x)
         translate([0, 0, snap_z0 - 0.2]) linear_extrude(snap_tot + 0.4)
             intersection() {
-                translate([sx * snap_x - snap_len/2 - 0.5, sy > 0 ? 0 : -max_d]) square([snap_len + 1, max_d]);
-                difference() { outline(wall - groove_d); outline(wall + 0.5); }
+                translate([sx - snap_len/2 - 0.5, sy > 0 ? 0 : -max_d]) square([snap_len + 1, max_d]);
+                difference() { outline(wall + fit - 0.5); outline(wall + fit + groove_d); }
             }
 }
 
@@ -265,7 +267,6 @@ module lid() {
         union() {
             linear_extrude(lid_t) outline();
             lid_rim();
-            if (snap) snap_bumps();
             // LED ridge with side rails that centre the strip
             translate([-ridge_l/2, -ridge_w/2 - 1.2, lid_t - eps]) difference() {
                 cube([ridge_l, ridge_w + 2.4, ridge_top - lid_t + 1.0]);
@@ -292,6 +293,7 @@ module lid() {
                 }
             }
         }
+        if (snap) snap_grooves();
         // small rubber-foot recesses (ends + front/back of the bulge)
         for (sx = [-1, 1], sy = [-1, 1])
             translate([sx * (body_l/2 - 10), sy * (body_d/2 - 10), -eps]) cylinder(d = foot_d + foot_tol, h = foot_depth);
