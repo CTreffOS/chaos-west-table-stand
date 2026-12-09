@@ -3,7 +3,7 @@ part = "print"; // [assembly, print, body, lid]
 /* [Acrylic plate] */
 plate_t     = 3.0;    // plate thickness
 plate_w     = 200;    // plate width (slot length = plate_w + tolerance)
-slot_tol    = 0.1;    // total clearance across the plate thickness
+slot_tol    = 0.05;    // total clearance across the plate thickness
 slot_depth  = 17;     // how deep the plate sits in the stand (LED ridge height follows; max ~17.7)
 led_gap     = 1.0;    // gap between LED top and plate edge
 rib_count   = 5;      // crush ribs per slot side (0 = none)
@@ -18,8 +18,8 @@ strip_h     = 2.2;    // strip PCB + LED + adhesive tape
 strip_extra = 0;      // extra strip length beyond led_count*led_pitch
 stop_len    = 5;      // length of the plate end-stops at both slot ends
 led_w       = 5.0;    // LED package width across the strip (5050)
-strip_pcb_h = 0.5;    // strip PCB + adhesive tape: height of the bare PCB surface above the ridge
-strip_press = 0.1;    // the press-down strips reach this far into the strip PCB (preload)
+strip_pcb_h = 0.9;    // strip PCB + adhesive tape: height of the bare PCB surface above the ridge
+strip_press = 0.0;    // the press-down strips reach this far into the strip PCB (preload)
 press_clear = 0.4;    // gap between the press-down strips and the LED packages / the side rails
 
 /* [ESP32-C3 Super Mini] */
