@@ -1,4 +1,4 @@
-part = "print"; // [assembly, print, body, lid]
+part = "print"; // [assembly, print, body, lid, fuzzy]
 
 /* [Acrylic plate] */
 plate_t     = 3.0;    // plate thickness
@@ -7,7 +7,7 @@ slot_tol    = 0.05;    // total clearance across the plate thickness
 slot_depth  = 17;     // how deep the plate sits in the stand (LED ridge height follows; max ~17.7)
 led_gap     = 1.0;    // gap between LED top and plate edge
 rib_count   = 5;      // crush ribs per slot side (0 = none)
-rib_h       = 0.2;    // how far each rib reaches into the slot (interference = 2*rib_h - slot_tol)
+rib_h       = 0.4;    // how far each rib reaches into the slot (interference = 2*rib_h - slot_tol)
 rib_w       = 1.0;    // rib base width along the slot
 
 /* [LED strip] */
@@ -64,6 +64,10 @@ snap_flat   = 0.8;
 snap_lead   = 1.6;    // lower ramp height of the body's bump (lead-in when pressing the body on)
 snap_clear  = 0.15;   // extra groove depth / play
 groove_d    = 0.7;    // groove depth into the lid rim's outer face
+
+/* [Fuzzy skin modifier] */
+fuzzy_in    = 1.0;    // modifier reaches this far into the body's outer wall (< wall)
+fuzzy_usb_m = 2.0;    // margin kept free of fuzz around the USB notch
 
 
 $fn = 48;
@@ -302,6 +306,22 @@ module lid() {
     }
 }
 
+// ---------------- fuzzy skin modifier ----------------
+// shell around the body's outer surface (following the top chamfer), fuzzy_in deep into the wall,
+// so only the outside gets fuzzy skin: not the inner wall face the lid rim slides into,
+// and not the USB notch the lid tongue fills
+module fuzzy_mod() {
+    difference() {
+        translate([0, 0, lid_t + eps]) linear_extrude(body_h - 2*eps) outline(-1);
+        translate([0, 0, lid_t - 1]) hull() {
+            linear_extrude(1 + body_h - top_chamfer) outline(fuzzy_in);
+            linear_extrude(1 + body_h - fuzzy_in) outline(top_chamfer + fuzzy_in);
+        }
+        esp_frame() translate([-usb_l, -(usb_w + 2.8)/2 - fuzzy_usb_m, 0])
+            cube([usb_l + max_d, usb_w + 2.8 + 2*fuzzy_usb_m, usb_cz + (usb_h + 3.0)/2 + fuzzy_usb_m]);
+    }
+}
+
 // ---------------- output ----------------
 if (part == "body") {
     // print orientation: top face down
@@ -311,6 +331,9 @@ if (part == "body") {
 } else if (part == "print") {
     translate([0, -max_d/2 - 5, H]) rotate([180, 0, 0]) body();
     translate([0, max_d/2 + 5, 0]) lid();
+} else if (part == "fuzzy") {
+    // modifier at the body's position in the "print" layout
+    translate([0, -max_d/2 - 5, H]) rotate([180, 0, 0]) fuzzy_mod();
 } else {
     body();
     lid();
