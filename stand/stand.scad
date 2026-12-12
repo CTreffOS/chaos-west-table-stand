@@ -9,6 +9,7 @@ led_gap     = 1.0;    // gap between LED top and plate edge
 rib_count   = 7;      // crush ribs per slot side (0 = none)
 rib_h       = 0.5;    // how far each rib reaches into the slot (interference = 2*rib_h - slot_tol)
 rib_w       = 1.1;    // rib base width along the slot
+rib_stagger = 0.5;    // offset between the two sides' ribs, in rib spacings (each side shifts half of it)
 
 /* [LED strip] */
 led_pitch   = 100/6;  // 60 LEDs/m -> 16.67 mm (144/m: 100/14.4, 30/m: 100/3)
@@ -162,7 +163,8 @@ module slot_ribs() {
     if (rib_count > 0) {
         span = 2*stop_x - 20;
         for (i = [0 : rib_count - 1], s = [-1, 1]) {
-            x = rib_count == 1 ? 0 : -span/2 + i * span / (rib_count - 1);
+            pitch = rib_count == 1 ? 0 : span / (rib_count - 1);
+            x = -span/2 + i * pitch + s * rib_stagger * pitch / 2;
             translate([x, s * slot_w/2, 0]) mirror([0, s > 0 ? 1 : 0, 0]) hull() {
                 translate([0, 0, plate_bot])
                     linear_extrude(H - 1.0 - 2 - plate_bot) rib_profile(rib_h);
