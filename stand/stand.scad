@@ -6,9 +6,9 @@ plate_w     = 200;    // plate width (slot length = plate_w + tolerance)
 slot_tol    = 0.05;    // total clearance across the plate thickness
 slot_depth  = 17;     // how deep the plate sits in the stand (LED ridge height follows; max ~17.7)
 led_gap     = 1.0;    // gap between LED top and plate edge
-rib_count   = 5;      // crush ribs per slot side (0 = none)
-rib_h       = 0.4;    // how far each rib reaches into the slot (interference = 2*rib_h - slot_tol)
-rib_w       = 1.0;    // rib base width along the slot
+rib_count   = 7;      // crush ribs per slot side (0 = none)
+rib_h       = 0.5;    // how far each rib reaches into the slot (interference = 2*rib_h - slot_tol)
+rib_w       = 1.1;    // rib base width along the slot
 
 /* [LED strip] */
 led_pitch   = 100/6;  // 60 LEDs/m -> 16.67 mm (144/m: 100/14.4, 30/m: 100/3)
@@ -53,8 +53,10 @@ foot_depth  = 0.8;    // depth of the foot recesses
 guide_wall  = 1.6;    // walls around the slot
 
 snap        = true;
-snap_x      = [30, 80]; // snaps at x = +-each value on the front and back walls
+snap_x      = [30];     // snaps at x = +-each value on the front and back walls
 snap_len    = 14;     // bump length along the wall
+snap_ends   = false;  // one more snap centred on each short end wall
+snap_end_len = 14;    // bump length along the end walls (< body_d - 2*corner_r)
 snap_h      = 0.7;    // bump height out of the body's inner wall face (interference = snap_h - fit)
 rim_t       = 1.2;    // thickness of the lid's rim wall carrying the snap grooves
 rim_extra   = 6.5;    // rim height above the top of the snaps
@@ -65,9 +67,20 @@ snap_lead   = 1.6;    // lower ramp height of the body's bump (lead-in when pres
 snap_clear  = 0.15;   // extra groove depth / play
 groove_d    = 0.7;    // groove depth into the lid rim's outer face
 
+/* [Screws] */
+screw       = true;   // three screws up through the lid into posts on the body: two on the ESP side, one in the front centre
+screw_x     = 92;     // the two ESP-side posts sit at x = +-screw_x (back feet limit this to ~92.7)
+screw_post_d = 8;     // post diameter
+insert_d    = 4.2;    // hole for the M3 heat-set insert (5 mm OD, 4 mm long; check the maker's recommended hole)
+insert_depth = 5;     // hole depth: insert length (4 mm) + room for melt and the screw tip
+screw_clear = 3.4;    // clearance hole through the lid (M3)
+screw_head_d = 6.3;   // countersunk head diameter (M3 x 8 ISO 10642, 90 deg)
+screw_pad   = 2.0;    // pad on the lid under each screw: more countersink depth and thread length
+screw_gap   = 0.1;    // gap between post bottom and lid pad (screw pulls it shut)
+
 /* [Fuzzy skin modifier] */
 fuzzy_in    = 1.0;    // modifier reaches this far into the body's outer wall (< wall)
-fuzzy_usb_m = 2.0;    // margin kept free of fuzz around the USB notch
+fuzzy_usb_m = 1.0;    // margin kept free of fuzz around the USB notch
 
 
 $fn = 48;
@@ -106,9 +119,17 @@ assert(ridge_l < inner_l - 2, "LED ridge longer than the stand interior: increas
 assert(led_w/2 + press_clear < (slot_w + 2*guide_wall)/2, "press-down strips don't reach the slot guide walls");
 assert(ridge_w/2 - led_w/2 - 2*press_clear >= 1, "press-down strips too thin: strip too narrow for led_w");
 assert(groove_d <= rim_t - 0.4, "snap grooves too deep for the lid rim: reduce groove_d or increase rim_t");
+assert(!snap_ends || snap_end_len < body_d - 2*corner_r - 2, "end snaps longer than the straight end walls: reduce snap_end_len");
 assert(snap_h - fit < groove_d, "snap bumps deeper than the grooves: reduce snap_h");
 assert(ridge_top > lid_t + 1, "slot_depth too large for body_h");
 assert(esp_y0 - 1.3 > ridge_w/2 + 1.2 + 0.4, "ESP collides with LED ridge: increase bulge_d");
+
+screw_y    = ridge_w/2 + 1.2 + 0.4 + screw_post_d/2;   // posts clear the lid's LED ridge rails
+screw_pos  = [[screw_x, screw_y], [-screw_x, screw_y], [0, -screw_y]];   // +y = ESP side
+guide_z    = led_top + 0.4;                              // bottom of the slot guide walls
+
+if (screw) assert(norm([body_l/2 - 10 - screw_x, body_d/2 - 10 - screw_y]) > screw_head_d/2 + (foot_d + foot_tol)/2 + 0.5,
+    "screw countersink runs into a foot recess: reduce screw_x");
 
 module esp_frame() { translate([0, esp_y1, 0]) rotate([0, 0, 90]) children(); }
 
@@ -164,8 +185,9 @@ module body_main() {
                 translate([0, 0, lid_t - eps]) linear_extrude(body_h - wall + eps) outline(wall);
             }
             if (snap) snap_bumps();
+            if (screw) screw_posts();
             // slot guide walls, hanging from the top down to just above the LEDs
-            gz = led_top + 0.4;
+            gz = guide_z;
             translate([-(slot_l + 2*guide_wall)/2, -(slot_w + 2*guide_wall)/2, gz])
                 cube([slot_l + 2*guide_wall, slot_w + 2*guide_wall, H - gz - eps]);
             // plate end-stops at both slot ends, above the strip's solder pads
@@ -203,6 +225,7 @@ module body_main() {
                     cube([usb_l - 0.5 + (esp_outer - esp_y1) - wall/2, usb_w - 1, H - wall - hz + eps]);  // stops at the ceiling, below the top chamfer
             }
         }
+        if (screw) screw_inserts();
         // the slot itself
         translate([-slot_l/2, -slot_w/2, plate_bot]) cube([slot_l, slot_w, H]);
         // light window below the plate (between end-stops)
@@ -225,14 +248,66 @@ module body_main() {
     }
 }
 
+// ---------------- screws ----------------
+module screw_post_2d(p) { translate(p) circle(d = screw_post_d); }
+
+// round posts beside the LED ridge; above the ridge a web joins each post to the slot guide wall
+module screw_posts() {
+    z0 = lid_t + screw_pad + screw_gap;
+    for (p = screw_pos) {
+        translate([0, 0, z0]) linear_extrude(H - wall - z0 + eps) screw_post_2d(p);
+        translate([0, 0, guide_z]) linear_extrude(H - wall - guide_z + eps) hull() {
+            screw_post_2d(p);
+            translate([p[0] - screw_post_d/2, sign(p[1]) * (slot_w/2 + guide_wall/2) - (p[1] > 0 ? 0 : eps)])
+                square([screw_post_d, eps]);
+        }
+    }
+}
+
+module screw_inserts() {   // insert holes with a small entry chamfer
+    for (p = screw_pos) translate([p[0], p[1], lid_t + screw_pad + screw_gap - eps]) {
+        cylinder(d = insert_d, h = insert_depth, $fn = 32);
+        cylinder(d1 = insert_d + 1, d2 = insert_d, h = 0.5, $fn = 32);
+    }
+}
+
+module screw_pads() {   // stays inside the lid rim's outline so it clears the body wall
+    translate([0, 0, lid_t - eps]) linear_extrude(screw_pad + eps) intersection() {
+        outline(wall + fit);
+        for (p = screw_pos) screw_post_2d(p);
+    }
+}
+
+module screw_holes() {  // clearance hole + countersink from below, head sits 0.2 below the surface
+    cs = (screw_head_d - screw_clear) / 2;
+    for (p = screw_pos) translate([p[0], p[1], -eps]) {
+        cylinder(d = screw_clear, h = lid_t + screw_pad + 1, $fn = 24);
+        cylinder(d = screw_head_d, h = 0.2 + eps, $fn = 32);
+        translate([0, 0, 0.2]) cylinder(d1 = screw_head_d, d2 = screw_clear, h = cs, $fn = 32);
+    }
+}
+
 // ---------------- snap fit ----------------
 snap_tot = snap_catch + snap_flat + snap_lead;
 snap_z0  = lid_t + snap_z - snap_tot/2;      // bump bottom
 
+// snaps as [x, y, end]: end = 0: long wall, centre x, side y (+-1); end = 1: short end wall at side x (+-1)
+snaps = concat(
+    [for (x = snap_x, m = [-1, 1], sy = [-1, 1]) [m * x, sy, 0]],
+    snap_ends ? [for (m = [-1, 1]) [m, 0, 1]] : []);
+
+// window selecting one snap's stretch of the outline ring, widened by e at both ends
+module snap_window(s, e = 0) {
+    if (s[2] == 0)
+        translate([s[0] - snap_len/2 - e, s[1] > 0 ? 0 : -max_d]) square([snap_len + 2*e, max_d]);
+    else
+        translate([s[0] > 0 ? 0 : -body_l, -snap_end_len/2 - e]) square([body_l, snap_end_len + 2*e]);
+}
+
 // strip of the body's inner wall face at one snap, standing out (inwards) by p
-module snap_sliver(sx, sy, p) {   // sx: snap centre x, sy: side (+-1)
+module snap_sliver(s, p) {
     intersection() {
-        translate([sx - snap_len/2, sy > 0 ? 0 : -max_d]) square([snap_len, max_d]);
+        snap_window(s);
         difference() { outline(wall - 0.3); outline(wall + p); }
     }
 }
@@ -245,22 +320,23 @@ module lid_rim() {
         outline(wall + fit);
         outline(wall + fit + rim_t);
         esp_frame() translate([-usb_l - 2, -esp_w/2 - 1.3]) square([usb_l + 2 + max_d, esp_w + 2.6]);
+        if (screw) for (p = screw_pos) offset(r = 0.3) screw_post_2d(p);
     }
 }
 
 module snap_bumps() {   // on the body's inner wall face; lead-in ramp at the bottom, catch at the top
-    for (x = snap_x, m = [-1, 1], sy = [-1, 1]) let(sx = m * x) hull() {
-        translate([0, 0, snap_z0]) linear_extrude(eps) snap_sliver(sx, sy, 0.01);
-        translate([0, 0, snap_z0 + snap_lead]) linear_extrude(snap_flat) snap_sliver(sx, sy, snap_h);
-        translate([0, 0, snap_z0 + snap_tot - eps]) linear_extrude(eps) snap_sliver(sx, sy, 0.01);
+    for (s = snaps) hull() {
+        translate([0, 0, snap_z0]) linear_extrude(eps) snap_sliver(s, 0.01);
+        translate([0, 0, snap_z0 + snap_lead]) linear_extrude(snap_flat) snap_sliver(s, snap_h);
+        translate([0, 0, snap_z0 + snap_tot - eps]) linear_extrude(eps) snap_sliver(s, 0.01);
     }
 }
 
 module snap_grooves() {   // in the lid rim's outer face
-    for (x = snap_x, m = [-1, 1], sy = [-1, 1]) let(sx = m * x)
+    for (s = snaps)
         translate([0, 0, snap_z0 - 0.2]) linear_extrude(snap_tot + 0.4)
             intersection() {
-                translate([sx - snap_len/2 - 0.5, sy > 0 ? 0 : -max_d]) square([snap_len + 1, max_d]);
+                snap_window(s, 0.5);
                 difference() { outline(wall + fit - 0.5); outline(wall + fit + groove_d); }
             }
 }
@@ -271,6 +347,7 @@ module lid() {
         union() {
             linear_extrude(lid_t) outline();
             lid_rim();
+            if (screw) screw_pads();
             // LED ridge with side rails that centre the strip
             translate([-ridge_l/2, -ridge_w/2 - 1.2, lid_t - eps]) difference() {
                 cube([ridge_l, ridge_w + 2.4, ridge_top - lid_t + 1.0]);
@@ -298,6 +375,7 @@ module lid() {
             }
         }
         if (snap) snap_grooves();
+        if (screw) screw_holes();
         // small rubber-foot recesses (ends + front/back of the bulge)
         for (sx = [-1, 1], sy = [-1, 1])
             translate([sx * (body_l/2 - 10), sy * (body_d/2 - 10), -eps]) cylinder(d = foot_d + foot_tol, h = foot_depth);
