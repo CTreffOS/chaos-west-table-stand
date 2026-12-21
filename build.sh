@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: CC0-1.0
 # Exports the stand:
 #   stand/stand.3mf  part = "3mf" with --enable=lazy-union (body, lid and their fuzzy skin modifiers as
 #                    separate objects), then each part + its modifier joined into one object (assemble_3mf.py)

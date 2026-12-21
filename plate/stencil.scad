@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CC0-1.0
+
 part       = "a";     // [a, b, c, d]  which stencil to build
 plate_w    = 200;     // acrylic plate width (= SVG page width)
 plate_h    = 250;     // plate height at the peak (= SVG page height)

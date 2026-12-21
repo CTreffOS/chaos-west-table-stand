@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
 """Turns OpenSCAD's flat 3MF of the stand (four objects: body, its fuzzy skin modifier,
 lid, its fuzzy skin modifier) into two build items, each an assembly of part + modifier
 (3MF <components>). OrcaSlicer loads each assembly as one object with two parts, so only

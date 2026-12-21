@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CC0-1.0
+
 // "3mf": only for build.sh (needs --enable=lazy-union, otherwise the modifiers fill the parts)
 part = "assembly"; // [assembly, body, lid]
 
