@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
 """Checks the stand's 3MF after assemble_3mf.py: two build items (body, lid), each an
 assembly of the part + its fuzzy skin modifier (3MF components). Prints each part's
 bounding box and checks that each modifier lies within its part; only on one side in y
